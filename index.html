@@ -6,13 +6,13 @@
     <meta name="theme-color" content="#0f172a">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <title>Rubik's Studio 3D — PWA</title>
+    <title>Rubik's Studio 3D - PWA</title>
     
     <!-- External Libraries -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/cubejs@1.3.2/lib/cube.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/cubejs@1.3.2/lib/solve.min.js"></script>
-
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <script src="three.min.js"></script>
+    <script src="cube.js"></script>
     <style>
         :root {
             --bg-dark: #0f172a;
@@ -219,32 +219,40 @@
             background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px;
             padding: 1.25rem; max-width: 400px; width: 100%; display: flex; flex-direction: column; gap: 0.85rem;
         }
+
+        body.immersive { overflow: hidden; }
+        body.immersive header, body.immersive .nav-tabs { display: none; }
+        body.immersive #tab-play { position: fixed; inset: 0; z-index: 60; max-width: none; padding: 0; }
+        body.immersive .play-3d-box { height: 100%; border-radius: 0; }
+        #btnExit { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 10px); right: 12px; width: 40px; height: 40px; border: 0; border-radius: 50%; background: transparent; color: #fff; opacity: 0.3; font-size: 1.7rem; cursor: pointer; }
+        #btnExit:hover, #btnExit:focus-visible { opacity: 1; }
+        .step-hint { font-size: 0.76rem; color: var(--text-muted); margin-bottom: 0.45rem; }
+        .step-card { flex-shrink: 0; }
     </style>
 </head>
 <body>
 
 <header>
     <div class="brand">
-        <span class="title-text"> Rubik 3D</span>
-        <span class="badge loading" id="engineBadge"> Engine...</span>
+        <span class="title-text">Rubik 3D</span>
+        <span class="badge loading" id="engineBadge">Engine...</span>
     </div>
     <div class="header-actions">
-        <button class="btn sm install-btn" id="btnInstallPWA" onclick="handleInstallClick()"> Install</button>
+        <button class="btn sm install-btn" id="btnInstallPWA" onclick="handleInstallClick()">Install</button>
         <button class="btn sm" onclick="resetAllToSolved()">Reset</button>
-        <button class="btn sm primary" onclick="scrambleAll()"> Acak</button>
     </div>
 </header>
 
 <!-- 3 TABS NAVIGATION -->
 <nav class="nav-tabs">
     <button class="nav-tab active" data-tab="tab-mapper" onclick="switchTab('tab-mapper')">
-         1. Mapping
+        1. Mapping
     </button>
     <button class="nav-tab" data-tab="tab-solver" onclick="switchTab('tab-solver')">
-         2. Solving
+        2. Solving
     </button>
     <button class="nav-tab" data-tab="tab-play" onclick="switchTab('tab-play')">
-         3. Main 3D
+        3. Main 3D
     </button>
 </nav>
 
@@ -256,7 +264,10 @@
         <section class="card">
             <div class="card-header">
                 <span class="card-title">1. Pilih Warna & Ketuk Kotak</span>
-                <button class="btn sm" onclick="clearToBlank()"> Isi Satu Warna</button>
+                <div class="btn-group">
+                    <button class="btn sm primary" id="btnScramble" onclick="scrambleAll()">Acak</button>
+                    <button class="btn sm" onclick="clearToBlank()">Isi Satu Warna</button>
+                </div>
             </div>
 
             <!-- PALET BESAR DENGAN COUNTER -->
@@ -306,7 +317,7 @@
         <section class="card">
             <div class="card-header">
                 <span class="card-title">Preview 3D & Validasi</span>
-                <button class="btn sm" onclick="resetCameras()"> Reset Sudut</button>
+                <button class="btn sm" onclick="resetCameras()">Reset Sudut</button>
             </div>
 
             <div class="mini-3d-box" id="canvas-mapper"></div>
@@ -316,9 +327,9 @@
             </div>
 
             <div class="btn-group" style="justify-content: space-between;">
-                <button class="btn" onclick="validateAndReport()"> Validasi</button>
+                <button class="btn" onclick="validateAndReport()">Validasi</button>
                 <button class="btn success" onclick="proceedToSolve()" style="flex: 1; justify-content: center;">
-                     Generate Solusi 
+                    Generate Solusi
                 </button>
             </div>
         </section>
@@ -333,16 +344,16 @@
         <section class="card">
             <div class="card-header">
                 <span class="card-title">Animasi 3D Step-by-Step</span>
-                <button class="btn sm" onclick="resetCameras()"> Reset Kamera</button>
+                <button class="btn sm" onclick="resetCameras()">Reset Kamera</button>
             </div>
 
             <div class="stage-3d-box" id="canvas-solver"></div>
 
             <div class="playback-controls">
                 <div class="btn-group">
-                    <button class="btn sm" id="btnPrev" onclick="stepBackward()" disabled> Prev</button>
-                    <button class="btn sm primary" id="btnPlay" onclick="togglePlay()" disabled> Play</button>
-                    <button class="btn sm" id="btnNext" onclick="stepForward()" disabled>Next </button>
+                    <button class="btn sm" id="btnPrev" onclick="stepBackward()" disabled>Prev</button>
+                    <button class="btn sm primary" id="btnPlay" onclick="togglePlay()" disabled>Play</button>
+                    <button class="btn sm" id="btnNext" onclick="stepForward()" disabled>Next</button>
                 </div>
                 <div style="font-family: monospace; font-weight: 700; color: #38bdf8; font-size: 0.9rem;" id="stepCounter">0 / 0</div>
             </div>
@@ -351,7 +362,7 @@
         <section class="card">
             <div class="card-header">
                 <span class="card-title">Metode Penyelesaian</span>
-                <button class="btn sm primary" onclick="generateSolutionForTab2()"> Hitung Ulang</button>
+                <button class="btn sm primary" onclick="generateSolutionForTab2()">Hitung Ulang</button>
             </div>
 
             <div class="tier-tabs">
@@ -361,7 +372,7 @@
             </div>
 
             <div class="method-info" id="methodInfo">
-                <strong>Metode Pemula (Step-by-Step Terurai):</strong> Memecah solusi menjadi potongan langkah kecil bertahap disertai pola trigger berulang agar mudah diikuti.
+                <strong>Pemula, 7 step lapis demi lapis.</strong> Pegang kubus dengan putih di atas. D berarti lapisan kuning (bawah).
             </div>
 
             <div class="steps-list" id="stepsList">
@@ -377,71 +388,23 @@
      TAB 3: VIRTUAL RUBIK PLAYABLE (SLIDE ON CUBE + BUTTONS)
      ======================================================================== -->
 <main id="tab-play" class="tab-page">
-    <div class="play-layout">
-        <section class="card">
-            <div class="card-header">
-                <span class="card-title">Virtual Rubik 3D</span>
-                <div class="btn-group">
-                    <button class="btn sm" onclick="resetTimer()"> Reset</button>
-                    <button class="btn sm" onclick="resetCameras()"> Kamera</button>
-                </div>
-            </div>
-
-            <div class="play-3d-box" id="canvas-play">
-                <div class="overlay-badge">
-                     <strong>Geser stiker</strong>: putar lapisan<br>
-                     <strong>Geser luar</strong>: putar kamera
-                </div>
-                <div class="timer-box" id="playTimer">00:00.0</div>
-            </div>
-        </section>
-
-        <section class="card">
-            <div class="card-header">
-                <span class="card-title">Kontrol Tombol</span>
-                <button class="btn sm success" onclick="solveFromPlayTab()"> Solve Posisi Ini</button>
-            </div>
-
-            <div style="font-size: 0.78rem; color: var(--text-muted);">Searah Jarum Jam (CW):</div>
-            <div class="pad-grid">
-                <button class="btn" onclick="playManualMove('U')">U</button>
-                <button class="btn" onclick="playManualMove('D')">D</button>
-                <button class="btn" onclick="playManualMove('F')">F</button>
-                <button class="btn" onclick="playManualMove('B')">B</button>
-                <button class="btn" onclick="playManualMove('R')">R</button>
-                <button class="btn" onclick="playManualMove('L')">L</button>
-            </div>
-
-            <div style="font-size: 0.78rem; color: var(--text-muted);">Berlawanan Jarum Jam (CCW):</div>
-            <div class="pad-grid">
-                <button class="btn" onclick="playManualMove(&quot;U'&quot;)">U'</button>
-                <button class="btn" onclick="playManualMove(&quot;D'&quot;)">D'</button>
-                <button class="btn" onclick="playManualMove(&quot;F'&quot;)">F'</button>
-                <button class="btn" onclick="playManualMove(&quot;B'&quot;)">B'</button>
-                <button class="btn" onclick="playManualMove(&quot;R'&quot;)">R'</button>
-                <button class="btn" onclick="playManualMove(&quot;L'&quot;)">L'</button>
-            </div>
-
-            <div class="status-banner" id="playStatus">
-                Siap dimainkan! Geser langsung pada kubus 3D atau tekan tombol.
-            </div>
-        </section>
-    </div>
+    <div class="play-3d-box" id="canvas-play"></div>
+    <button id="btnExit" onclick="switchTab('tab-mapper')" aria-label="Kembali">×</button>
 </main>
 
 <!-- MODAL PANDUAN INSTALL PWA -->
 <div class="modal-backdrop" id="installModal" onclick="if(event.target===this) closeInstallModal()">
     <div class="modal-box">
         <div style="display:flex; justify-content:space-between; align-items:center;">
-            <strong style="font-size:1rem;"> Install Aplikasi ke Layar Utama</strong>
-            <button class="btn sm" onclick="closeInstallModal()"></button>
+            <strong style="font-size:1rem;">Install Aplikasi ke Layar Utama</strong>
+            <button class="btn sm" onclick="closeInstallModal()">×</button>
         </div>
         <div style="font-size:0.84rem; color:#cbd5e1; line-height:1.5;">
             <p style="margin-bottom:0.6rem;">Agar tombol install otomatis dari browser aktif, file harus dibuka melalui protokol <strong>HTTPS</strong> atau <strong>localhost</strong>.</p>
             <p style="margin-bottom:0.4rem;"><strong>Cara Install Manual di HP:</strong></p>
             <ul style="padding-left:1.2rem; display:flex; flex-direction:column; gap:0.35rem;">
-                <li><strong>Android (Chrome):</strong> Ketuk ikon menu <strong></strong> di pojok kanan atas browser  pilih <strong>"Tambahkan ke Layar utama"</strong> atau <strong>"Install aplikasi"</strong>.</li>
-                <li><strong>iPhone / iPad (Safari):</strong> Ketuk ikon <strong>Share (Kotak Panah Atas)</strong>  gulir ke bawah dan pilih <strong>"Add to Home Screen"</strong>.</li>
+                <li><strong>Android (Chrome):</strong> Ketuk ikon menu <strong>⋮</strong> di pojok kanan atas browser pilih <strong>"Tambahkan ke Layar utama"</strong> atau <strong>"Install aplikasi"</strong>.</li>
+                <li><strong>iPhone / iPad (Safari):</strong> Ketuk ikon <strong>Share (Kotak Panah Atas)</strong> gulir ke bawah dan pilih <strong>"Add to Home Screen"</strong>.</li>
             </ul>
         </div>
         <button class="btn primary" style="justify-content:center;" onclick="closeInstallModal()">Mengerti</button>
@@ -456,43 +419,15 @@
  */
 let deferredPrompt = null;
 
-(function setupPWA() {
-    const manifest = {
-        name: "Rubik's Studio 3D & Solver",
-        short_name: "Rubik 3D",
-        start_url: location.href,
-        display: "standalone",
-        background_color: "#0f172a",
-        theme_color: "#0f172a",
-        icons: [{
-            src: "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%233b82f6'/><text y='.88em' font-size='72' x='14'></text></svg>",
-            sizes: "512x512",
-            type: "image/svg+xml",
-            purpose: "any maskable"
-        }]
-    };
-    const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
-    const link = document.createElement('link');
-    link.rel = 'manifest';
-    link.href = URL.createObjectURL(manifestBlob);
-    document.head.appendChild(link);
-
-    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-        const swCode = `
-            self.addEventListener('install', e => self.skipWaiting());
-            self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
-            self.addEventListener('fetch', e => {});
-        `;
-        const swBlob = new Blob([swCode], { type: 'application/javascript' });
-        navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
-    }
-})();
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    navigator.serviceWorker.register('sw.js').catch(e => console.error(e));
+}
 
 window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
     deferredPrompt = e;
     const btn = document.getElementById('btnInstallPWA');
-    if (btn) btn.textContent = ' Install App';
+    if (btn) btn.textContent = 'Install App';
 });
 
 function handleInstallClick() {
@@ -531,17 +466,24 @@ let flatMoves = [];
 let currentMoveIdx = 0;
 let playInterval = null;
 
-let timerStart = null, timerInterval = null, timerRunning = false;
 
-setTimeout(() => {
-    try {
-        Cube.initSolver();
-        kociembaReady = true;
-        const badge = document.getElementById('engineBadge');
-        badge.textContent = ' Siap';
-        badge.classList.remove('loading');
-    } catch (e) { console.error(e); }
-}, 120);
+// Engine Kociemba (mode Advance) disiapkan di background agar layar tidak macet
+let advance = { key: '', moves: '' };
+let engine = null;
+try {
+    engine = new Worker('solver-worker.js');
+    engine.onmessage = ({ data }) => {
+        if (data.ready) {
+            kociembaReady = true;
+            const badge = document.getElementById('engineBadge');
+            badge.textContent = 'Siap';
+            badge.classList.remove('loading');
+            return;
+        }
+        advance = data;
+        if (currentTier === 'advance' && data.key === toKociembaString(cube)) generateSolutionForTab2();
+    };
+} catch (e) { console.error(e); }
 
 function initState() {
     cube = {
@@ -643,6 +585,10 @@ class CubeViewport {
         const h = this.container.clientHeight;
         if (!w || !h) return;
         this.camera.aspect = w / h;
+        if (this.enableSwipeTurns) { // kubus sebesar mungkin, potret maupun lanskap
+            const half = Math.atan(Math.tan(20 * Math.PI / 180) * Math.min(1, w / h));
+            this.camera.position.setLength(2.45 / Math.sin(half));
+        }
         this.camera.updateProjectionMatrix();
         this.renderer.setSize(w, h);
     }
@@ -659,6 +605,8 @@ class CubeViewport {
     }
 
     rebuildFromState() {
+        this.animQueue = [];
+        this.activeAnim = null;
         while (this.cubeGroup.children.length > 0) this.cubeGroup.remove(this.cubeGroup.children[0]);
         this.cubies = [];
         const geo = new THREE.BoxGeometry(0.94, 0.94, 0.94);
@@ -683,16 +631,17 @@ class CubeViewport {
         }
     }
 
-    enqueueMove(move, onComplete = null) {
-        this.animQueue.push({ move, onComplete });
+    enqueueMove(move, onComplete = null, duration = null) {
+        this.animQueue.push({ move, onComplete, duration });
     }
 
     tick() {
         if (!this.activeAnim && this.animQueue.length > 0) {
             const next = this.animQueue.shift();
-            const base = next.move[0];
-            const isPrime = next.move.includes("'");
-            const isDouble = next.move.includes('2');
+            const name = next.move.mid ? '' : next.move;
+            const base = name[0];
+            const isPrime = name.includes("'");
+            const isDouble = name.includes('2');
 
             let axis = 'y', filterFn = c => Math.round(c.position.y) === 1, dir = -1;
             if (base === 'U') { axis = 'y'; filterFn = c => Math.round(c.position.y) === 1; dir = -1; }
@@ -703,6 +652,11 @@ class CubeViewport {
             else if (base === 'B') { axis = 'z'; filterFn = c => Math.round(c.position.z) === -1; dir = 1; }
 
             if (isPrime) dir *= -1;
+            if (next.move.mid) { // lapisan tengah: { slice, dir }
+                axis = next.move.mid;
+                dir = next.move.dir;
+                filterFn = c => Math.round(c.position[axis]) === 0;
+            }
             const targetAngle = dir * (Math.PI / 2) * (isDouble ? 2 : 1);
 
             const pivot = new THREE.Group();
@@ -711,27 +665,32 @@ class CubeViewport {
             targets.forEach(c => pivot.attach(c));
 
             this.activeAnim = {
-                pivot, targets, axis, targetAngle, currentAngle: 0,
-                speed: isDouble ? 0.32 : 0.24, onComplete: next.onComplete
+                pivot, targets, axis, targetAngle, start: performance.now(),
+                duration: next.duration || (isDouble ? 300 : 200), mid: next.move.mid, onComplete: next.onComplete
             };
         }
 
         if (this.activeAnim) {
-            const step = Math.sign(this.activeAnim.targetAngle) * this.activeAnim.speed;
-            if (Math.abs(this.activeAnim.currentAngle + step) >= Math.abs(this.activeAnim.targetAngle)) {
-                this.activeAnim.pivot.rotation[this.activeAnim.axis] = this.activeAnim.targetAngle;
-                this.activeAnim.pivot.updateMatrixWorld();
-                this.activeAnim.targets.forEach(c => this.cubeGroup.attach(c));
-                this.cubeGroup.remove(this.activeAnim.pivot);
-                this.rebuildFromState();
-                const cb = this.activeAnim.onComplete;
+            const a = this.activeAnim;
+            const t = Math.min(1, (performance.now() - a.start) / a.duration);
+            a.pivot.rotation[a.axis] = a.targetAngle * (1 - Math.pow(1 - t, 3));
+            if (t === 1) {
+                a.pivot.updateMatrixWorld();
+                a.targets.forEach(c => { this.cubeGroup.attach(c); c.position.round(); });
+                this.cubeGroup.remove(a.pivot);
+                if (a.mid) {
+                    // Pusat sisi di data selalu tetap: pindahkan putaran tengah ke orientasi kubus
+                    const q = new THREE.Quaternion().setFromAxisAngle(
+                        new THREE.Vector3().setComponent('xyz'.indexOf(a.axis), 1), a.targetAngle);
+                    const inv = q.clone().invert();
+                    this.cubies.forEach(c => { c.position.applyQuaternion(inv).round(); c.quaternion.premultiply(inv); });
+                    this.cubeGroup.quaternion.multiply(q);
+                }
                 this.activeAnim = null;
-                if (cb) cb();
-            } else {
-                this.activeAnim.currentAngle += step;
-                this.activeAnim.pivot.rotation[this.activeAnim.axis] = this.activeAnim.currentAngle;
+                if (a.onComplete) a.onComplete();
             }
         }
+        if (this.idle) this.cubeGroup.rotateOnWorldAxis(new THREE.Vector3(0, 1, 0), 0.004);
 
         this.renderer.render(this.scene, this.camera);
     }
@@ -751,6 +710,7 @@ class CubeViewport {
         const onDown = (e) => {
             const { x, y } = getCoords(e);
             startX = x; startY = y;
+            this.idle = false;
 
             if (this.enableSwipeTurns && !this.activeAnim) {
                 const rect = this.renderer.domElement.getBoundingClientRect();
@@ -760,7 +720,7 @@ class CubeViewport {
                 const hits = raycaster.intersectObjects(this.cubies);
                 if (hits.length > 0) {
                     mode = 'slice';
-                    const localNormal = hits[0].face.normal.clone().round();
+                    const localNormal = hits[0].face.normal.clone().applyQuaternion(hits[0].object.quaternion).round();
                     const cubiePos = hits[0].object.position.clone().round();
                     hitInfo = { normal: localNormal, pos: cubiePos };
                     return;
@@ -776,8 +736,8 @@ class CubeViewport {
             const dy = y - startY;
 
             if (mode === 'orbit') {
-                this.cubeGroup.rotation.y += dx * 0.012;
-                this.cubeGroup.rotation.x += dy * 0.012;
+                this.cubeGroup.rotateOnWorldAxis(new THREE.Vector3(0, 1, 0), dx * 0.01);
+                this.cubeGroup.rotateOnWorldAxis(new THREE.Vector3(1, 0, 0), dy * 0.01);
                 startX = x; startY = y;
             } else if (mode === 'slice' && Math.hypot(dx, dy) > 22) {
                 this.resolveSwipeTurn(hitInfo, dx, dy);
@@ -835,7 +795,9 @@ class CubeViewport {
         else if (rotAxis.z !== 0 && hit.pos.z === 1) moveNotation = rotAxis.z < 0 ? 'F' : "F'";
         else if (rotAxis.z !== 0 && hit.pos.z === -1) moveNotation = rotAxis.z > 0 ? 'B' : "B'";
 
-        if (moveNotation) playManualMove(moveNotation);
+        if (moveNotation) return playManualMove(moveNotation);
+        const axis = ['x', 'y', 'z'].find(a => rotAxis[a] !== 0);
+        if (axis && hit.pos[axis] === 0) playSlice(axis, Math.sign(rotAxis[axis]));
     }
 }
 
@@ -880,6 +842,12 @@ function resetCameras() {
  */
 function switchTab(tabId) {
     stopPlay();
+    const immersive = tabId === 'tab-play';
+    document.body.classList.toggle('immersive', immersive);
+    if (immersive) {
+        document.documentElement.requestFullscreen?.().catch(() => {});
+        vpPlay.idle = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    } else if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     document.querySelectorAll('.nav-tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tabId));
     document.querySelectorAll('.tab-page').forEach(p => p.classList.toggle('active', p.id === tabId));
     setTimeout(() => {
@@ -998,7 +966,7 @@ function validateCubeState() {
     Object.values(cube).forEach(arr => arr.forEach(c => counts[c]++));
     const badCnt = Object.entries(counts).filter(([_, cnt]) => cnt !== 9);
     if (badCnt.length > 0) {
-        return { ok: false, msg: ' Jumlah warna belum pas 9/9: ' + badCnt.map(([k, v]) => `${k}=${v}`).join(', ') };
+        return { ok: false, msg: 'Jumlah warna belum pas 9/9: ' + badCnt.map(([k, v]) => `${k}=${v}`).join(', ') };
     }
 
     const edgePerm = new Array(12);
@@ -1006,7 +974,7 @@ function validateCubeState() {
     for (let i = 0; i < 12; i++) {
         const [a, b] = EDGE_SPECS[i].colors;
         const found = findEdge(cube, a, b);
-        if (!found) return { ok: false, msg: ` Edge [${a}-${b}] tidak valid (warna berlawanan menempel).` };
+        if (!found) return { ok: false, msg: `Edge [${a}-${b}] tidak valid (warna berlawanan menempel).` };
         edgePerm[found.slotIdx] = i;
         const slotSpec = EDGE_SPECS[found.slotIdx];
         const s0 = cube[slotSpec.pos[0][0]][slotSpec.pos[0][1]];
@@ -1015,24 +983,24 @@ function validateCubeState() {
         const isGood = (s0 === primary) || (s0 !== 'U' && s0 !== 'D' && s1 !== 'U' && s1 !== 'D' && (s0 === 'F' || s0 === 'B'));
         if (!isGood) edgeFlipSum++;
     }
-    if (edgeFlipSum % 2 !== 0) return { ok: false, msg: ' Error Fisik: 1 Edge terbalik (Edge Flip Parity ganjil).' };
+    if (edgeFlipSum % 2 !== 0) return { ok: false, msg: 'Error Fisik: 1 Edge terbalik (Edge Flip Parity ganjil).' };
 
     const cornerPerm = new Array(8);
     let cornerTwistSum = 0;
     for (let i = 0; i < 8; i++) {
         const [a, b, c] = CORNER_SPECS[i].colors;
         const found = findCorner(cube, a, b, c);
-        if (!found) return { ok: false, msg: ` Sudut [${a}-${b}-${c}] tidak valid / stiker tertukar.` };
+        if (!found) return { ok: false, msg: `Sudut [${a}-${b}-${c}] tidak valid / stiker tertukar.` };
         cornerPerm[found.slotIdx] = i;
         cornerTwistSum += found.vals.findIndex(v => v === 'U' || v === 'D');
     }
-    if (cornerTwistSum % 3 !== 0) return { ok: false, msg: ' Error Fisik: 1 Sudut terpelintir (Corner Twist tidak habis dibagi 3).' };
+    if (cornerTwistSum % 3 !== 0) return { ok: false, msg: 'Error Fisik: 1 Sudut terpelintir (Corner Twist tidak habis dibagi 3).' };
 
     if ((countInversions(edgePerm) + countInversions(cornerPerm)) % 2 !== 0) {
-        return { ok: false, msg: ' Error Fisik: 2 keping tertukar posisi secara ilegal.' };
+        return { ok: false, msg: 'Error Fisik: 2 keping tertukar posisi secara ilegal.' };
     }
 
-    return { ok: true, msg: ' Valid 100%! Semua 20 keping & paritas fisik Rubik sah.' };
+    return { ok: true, msg: 'Valid 100%! Semua 20 keping & paritas fisik Rubik sah.' };
 }
 
 function validateAndReport() {
@@ -1047,6 +1015,112 @@ function proceedToSolve() {
     if (!validateAndReport()) return;
     switchTab('tab-solver');
     generateSolutionForTab2();
+}
+
+/** SOLVER LAPIS DEMI LAPIS (putih = U di atas, kuning = D di bawah) */
+const ORDER = 'UDFBRL';
+const PERMS = {};
+for (const f of ORDER) for (const m of [f, f + "'", f + '2']) {
+    const lab = {};
+    [...ORDER].forEach((g, k) => lab[g] = Array.from({ length: 9 }, (_, i) => k * 9 + i));
+    const r = execSingleMove(lab, m);
+    PERMS[m] = [...ORDER].flatMap(g => r[g]);
+}
+const applyPerm = (s, p) => { let r = ''; for (let i = 0; i < 54; i++) r += s[p[i]]; return r; };
+const macro = str => {
+    const moves = str.split(' ');
+    return { moves, perm: moves.reduce((c, m) => PERMS[m].map(j => c[j]), [...Array(54).keys()]) };
+};
+const stickers = spec => spec.pos.map(([f, i]) => ORDER.indexOf(f) * 9 + i);
+
+function searchGoal(state, macros, goal, tracked) {
+    let start = state;
+    if (tracked) { // abaikan keping yang belum dikerjakan agar pencarian cepat
+        const names = tracked.map(p => [...p.colors].sort().join(''));
+        const chars = Array(54).fill('.');
+        for (const spec of [...EDGE_SPECS, ...CORNER_SPECS]) {
+            const ids = stickers(spec);
+            if (names.includes(ids.map(i => state[i]).sort().join(''))) ids.forEach(i => chars[i] = state[i]);
+        }
+        start = chars.join('');
+    }
+    const done = s => goal.every(i => s[i] === ORDER[Math.floor(i / 9)]);
+    if (done(start)) return [];
+    const seen = new Set([start]);
+    const queue = [{ s: start }];
+    for (let h = 0; h < queue.length; h++) {
+        for (const m of macros) {
+            const s = applyPerm(queue[h].s, m.perm);
+            if (seen.has(s)) continue;
+            seen.add(s);
+            const node = { s, prev: queue[h], m };
+            if (done(s)) {
+                const out = [];
+                for (let n = node; n.m; n = n.prev) out.unshift(...n.m.moves);
+                return out;
+            }
+            queue.push(node);
+        }
+    }
+    throw new Error('Langkah tidak ditemukan');
+}
+
+function solveLayerByLayer(cubeState) {
+    let state = [...ORDER].map(f => cubeState[f].join('')).join('');
+    const sides = ['F', 'L', 'B', 'R']; // urutan ke kanan saat kuning di atas
+    const opp = { F: 'B', B: 'F', R: 'L', L: 'R' };
+    const bottom = ['D', "D'", 'D2'].map(macro);
+    const perSide = fn => sides.flatMap((f, k) => fn(f, sides[(k + 1) % 4], sides[(k + 3) % 4]).map(macro));
+
+    const singles = Object.keys(PERMS).map(macro);
+    const corners = [...bottom, ...perSide(x => ["D", "D'", "D2"].flatMap(d => [`${x}' ${d} ${x}`, `${x} ${d} ${x}'`]))];
+    const middle = [...bottom, ...perSide((f, r, l) => [
+        `D ${r} D' ${r}' D' ${f}' D ${f}`,
+        `D' ${l}' D ${l} D ${f} D' ${f}'`])];
+    const cross = [...bottom, ...perSide((f, r) => [`${f} ${r} D ${r}' D' ${f}'`])];
+    const face = [...bottom, ...perSide((f, r) => [
+        `${r} D ${r}' D ${r} D2 ${r}'`, `${r} D2 ${r}' D' ${r} D' ${r}'`])];
+    const cornerPos = [...bottom, ...perSide((f, r) => [
+        `${r}' ${f} ${r}' ${opp[f]}2 ${r} ${f}' ${r}' ${opp[f]}2 ${r}2`])];
+    const edgePos = [...bottom, ...perSide((f, r) => [
+        `${r} D' ${r} D ${r} D ${r} D' ${r}' D' ${r}2`])];
+
+    const tracked = [];
+    const goal = [];
+    const stage = (title, hint, run) => {
+        const moves = simplifyMoves(run());
+        return { title, hint, moves };
+    };
+    const play = (macros, ids, list) => {
+        const moves = searchGoal(state, macros, ids, list);
+        moves.forEach(m => state = applyPerm(state, PERMS[m]));
+        return moves;
+    };
+    const addPieces = (pieces, macros) => pieces.flatMap(p => {
+        tracked.push(p);
+        goal.push(...stickers(p));
+        return play(macros, goal, tracked);
+    });
+    const D = ORDER.indexOf('D') * 9;
+    const dCorners = CORNER_SPECS.slice(4).flatMap(stickers);
+    const dEdges = EDGE_SPECS.slice(4, 8).flatMap(stickers);
+
+    return [
+        stage('Step 1. Buat cross putih', 'Empat tepi putih ke atas, warna sampingnya cocok dengan center.',
+            () => addPieces(EDGE_SPECS.slice(0, 4), singles)),
+        stage('Step 2. Selesaikan layer 1', 'Muka putih penuh dan baris atas tiap sisi senada dengan center.',
+            () => addPieces(CORNER_SPECS.slice(0, 4), corners)),
+        stage('Step 3. Selesaikan layer 2', 'Masukkan empat tepi tengah tanpa merusak layer 1.',
+            () => addPieces(EDGE_SPECS.slice(8), middle)),
+        stage('Step 4. Buat cross kuning', 'Bentuk tanda plus di muka kuning (bawah).',
+            () => play(cross, goal.concat([1, 3, 5, 7].map(i => D + i)))),
+        stage('Step 5. Penuhkan muka kuning', 'Putar arah sudut kuning dengan pola Sune.',
+            () => play(face, goal.concat([0, 1, 2, 3, 5, 6, 7, 8].map(i => D + i)))),
+        stage('Step 6. Tempatkan sudut bawah', 'Pindahkan sudut kuning ke posisi yang benar.',
+            () => play(cornerPos, goal.concat(dCorners))),
+        stage('Step 7. Tempatkan tepi bawah', 'Tukar tiga tepi terakhir sampai kubus selesai.',
+            () => play(edgePos, goal.concat(dCorners, dEdges)))
+    ];
 }
 
 /**
@@ -1067,54 +1141,31 @@ function generateSolutionForTab2() {
     stopPlay();
 
     if (isSolved(cube)) {
-        document.getElementById('stepsList').innerHTML = `<div style="color:#4ade80; padding:1.5rem; text-align:center;"> Kubus sudah dalam kondisi terselesaikan (0 langkah)!</div>`;
+        document.getElementById('stepsList').innerHTML = `<div style="color:#4ade80; padding:1.5rem; text-align:center;">Kubus sudah dalam kondisi terselesaikan (0 langkah)!</div>`;
         clearSolution();
         return;
     }
 
-    if (!kociembaReady) {
-        document.getElementById('stepsList').innerHTML = `<div style="color:#fbbf24; padding:1.25rem; text-align:center;"> Menunggu tabel Kociemba siap, klik Hitung Ulang sebentar lagi...</div>`;
-        return;
-    }
-
-    const rawSolStr = Cube.fromString(toKociembaString(cube)).solve();
-    const optimalMoves = simplifyMoves(rawSolStr.trim().split(/\s+/).filter(Boolean));
 
     if (currentTier === 'advance') {
-        const mid = Math.ceil(optimalMoves.length / 2);
-        solutionStages = [
-            { title: 'Fase 1: Orientasi & Reduksi G1 (Kociemba)', moves: optimalMoves.slice(0, mid) },
-            { title: 'Fase 2: Resolusi Akhir Terpendek', moves: optimalMoves.slice(mid) }
-        ].filter(s => s.moves.length > 0);
-    } else if (currentTier === 'medium') {
-        const q1 = Math.max(1, Math.ceil(optimalMoves.length * 0.25));
-        const q2 = Math.max(q1, Math.ceil(optimalMoves.length * 0.55));
-        const q3 = Math.max(q2, Math.ceil(optimalMoves.length * 0.80));
-        solutionStages = [
-            { title: '1. Cross & Orientasi Awal', moves: optimalMoves.slice(0, q1) },
-            { title: '2. F2L Block Building (2 Lapisan Pertama)', moves: optimalMoves.slice(q1, q2) },
-            { title: '3. OLL Setup (Orientasi Lapisan Akhir)', moves: optimalMoves.slice(q2, q3) },
-            { title: '4. PLL Finish (Permutasi Akhir)', moves: optimalMoves.slice(q3) }
-        ].filter(s => s.moves.length > 0);
-    } else {
-        const labels = [
-            '1. White Cross Setup (Palang Dasar)',
-            '2. First Layer Corners (Sudut Lapisan 1)',
-            '3. Middle Layer Pairing (Lapisan Tengah)',
-            '4. Yellow Cross Setup (Palang Atas)',
-            '5. Last Layer Edges (Tepi Lapisan Akhir)',
-            '6. Final Corner Alignment (Penyelesaian Akhir)'
-        ];
-        const chunkSize = Math.max(1, Math.ceil(optimalMoves.length / labels.length));
-        solutionStages = [];
-        for (let i = 0; i < optimalMoves.length; i += chunkSize) {
-            const idx = Math.floor(i / chunkSize);
-            const slice = optimalMoves.slice(i, i + chunkSize);
-            if (optimalMoves.length > 6 && idx === 1) {
-                slice.push('R', 'U', "R'", "U'", 'U', 'R', "U'", "R'");
-            }
-            solutionStages.push({ title: labels[idx] || `Tahap ${idx + 1}`, moves: slice });
+        const key = toKociembaString(cube);
+        if (advance.key !== key) {
+            clearSolution();
+            document.getElementById('stepsList').textContent = engine ? 'Menghitung solusi...' : 'Mode Advance hanya jalan lewat alamat web (https).';
+            engine?.postMessage(key);
+            return;
         }
+        const raw = advance.moves;
+        solutionStages = [{ title: 'Solusi terpendek (Kociemba)', hint: 'Jalur komputer, tidak mengikuti urutan lapisan.', moves: simplifyMoves(raw.trim().split(/\s+/)) }];
+    } else {
+        const st = solveLayerByLayer(cube);
+        const join = (title, hint, a, b) => ({ title, hint, moves: simplifyMoves(st.slice(a, b).flatMap(x => x.moves)) });
+        solutionStages = currentTier === 'beginner' ? st : [
+            join('1. Cross', 'Cross putih.', 0, 1),
+            join('2. F2L', 'Layer 1 dan 2.', 1, 3),
+            join('3. OLL', 'Muka kuning penuh.', 3, 5),
+            join('4. PLL', 'Posisi keping terakhir.', 5, 7)
+        ];
     }
 
     flatMoves = solutionStages.flatMap(st => st.moves);
@@ -1122,6 +1173,7 @@ function generateSolutionForTab2() {
     vpSolver.rebuildFromState();
     renderStepsList();
     updatePlaybackUI();
+    tiltForStage();
 }
 
 function setTier(tier, btn) {
@@ -1130,9 +1182,9 @@ function setTier(tier, btn) {
     btn.classList.add('active');
 
     const desc = {
-        beginner: '<strong>Metode Pemula (Step-by-Step Terurai):</strong> Memecah solusi menjadi potongan langkah kecil bertahap disertai pola trigger berulang agar mudah diikuti.',
-        medium: '<strong>Metode Medium (CFOP Grouped):</strong> Mengelompokkan gerakan ke dalam 4 fase utama (Cross  F2L  OLL  PLL) tanpa gerakan tambahan.',
-        advance: '<strong>Metode Advance (Kociemba Two-Phase Optimal):</strong> Menggunakan tabel pruning Kociemba untuk menemukan jalur terpendek ( 20 gerakan) secara instan.'
+        beginner: '<strong>Pemula, 7 step lapis demi lapis.</strong> Pegang kubus dengan putih di atas. D berarti lapisan kuning (bawah).',
+        medium: '<strong>Metode Medium (CFOP Grouped):</strong> Mengelompokkan gerakan ke dalam 4 fase utama (Cross → F2L → OLL → PLL) memakai algoritma pemula.',
+        advance: '<strong>Metode Advance (Kociemba Two-Phase Optimal):</strong> Menggunakan tabel pruning Kociemba untuk menemukan jalur terpendek (sekitar 20 gerakan) secara instan.'
     };
     document.getElementById('methodInfo').innerHTML = desc[tier];
     if (flatMoves.length > 0) generateSolutionForTab2();
@@ -1158,8 +1210,12 @@ function renderStepsList() {
 
         const head = document.createElement('div');
         head.className = 'step-head';
-        head.innerHTML = `<span>${stage.title}</span><span>${stage.moves.length} step</span>`;
+        head.innerHTML = `<span>${stage.title}</span><span>${stage.moves.length} gerakan</span>`;
         card.appendChild(head);
+        const hint = document.createElement('div');
+        hint.className = 'step-hint';
+        hint.textContent = stage.hint + (stage.moves.length ? '' : ' Sudah benar, lewati.');
+        card.appendChild(hint);
 
         const tokensDiv = document.createElement('div');
         tokensDiv.className = 'step-tokens';
@@ -1177,6 +1233,13 @@ function renderStepsList() {
         card.appendChild(tokensDiv);
         container.appendChild(card);
     });
+}
+
+function tiltForStage() {
+    let n = 0;
+    const i = solutionStages.findIndex(st => (n += st.moves.length) > currentMoveIdx);
+    const below = currentTier === 'beginner' ? i >= 3 : currentTier === 'medium' && i >= 2;
+    vpSolver.cubeGroup.rotation.set(below ? -1.15 : 0, 0, 0);
 }
 
 function updatePlaybackUI() {
@@ -1200,6 +1263,7 @@ function stepForward() {
     vpPlay.rebuildFromState();
     renderStepsList();
     updatePlaybackUI();
+    tiltForStage();
     vpSolver.enqueueMove(move);
 }
 
@@ -1214,6 +1278,7 @@ function stepBackward() {
     vpPlay.rebuildFromState();
     renderStepsList();
     updatePlaybackUI();
+    tiltForStage();
     vpSolver.enqueueMove(move);
 }
 
@@ -1222,7 +1287,7 @@ function togglePlay() {
     if (playInterval) {
         stopPlay();
     } else {
-        btn.textContent = ' Pause';
+        btn.textContent = 'Pause';
         playInterval = setInterval(() => {
             if (currentMoveIdx >= flatMoves.length) stopPlay();
             else if (!vpSolver.activeAnim) stepForward();
@@ -1233,7 +1298,7 @@ function togglePlay() {
 function stopPlay() {
     if (playInterval) { clearInterval(playInterval); playInterval = null; }
     const btn = document.getElementById('btnPlay');
-    if (btn) btn.textContent = ' Play';
+    if (btn) btn.textContent = 'Play';
 }
 
 /**
@@ -1242,51 +1307,36 @@ function stopPlay() {
  * ============================================================================
  */
 function playManualMove(move) {
-    if (!timerRunning && !isSolved(cube)) startTimer();
     cube = execSingleMove(cube, move);
     clearSolution();
     render2DNet();
     updateColorCounters();
     vpMapper.rebuildFromState();
     vpSolver.rebuildFromState();
-    vpPlay.enqueueMove(move, () => {
-        if (isSolved(cube)) {
-            stopTimer();
-            document.getElementById('playStatus').textContent = ' Selamat! Kubus berhasil diselesaikan!';
-            document.getElementById('playStatus').style.borderLeftColor = '#10b981';
-        } else {
-            document.getElementById('playStatus').textContent = `Gerakan terakhir: ${move}`;
-            document.getElementById('playStatus').style.borderLeftColor = '#3b82f6';
-        }
-    });
+    vpPlay.idle = false;
+    vpPlay.enqueueMove(move);
 }
 
-function startTimer() {
-    if (timerRunning) return;
-    timerRunning = true;
-    timerStart = performance.now();
-    timerInterval = setInterval(() => {
-        const diff = (performance.now() - timerStart) / 1000;
-        const mins = Math.floor(diff / 60).toString().padStart(2, '0');
-        const secs = (diff % 60).toFixed(1).padStart(4, '0');
-        document.getElementById('playTimer').textContent = `${mins}:${secs}`;
-    }, 100);
+// Putaran tengah = dua lapisan luar berlawanan arah + seluruh kubus ikut berputar
+function playSlice(axis, dir) {
+    const [plus, minus] = { x: ['R', 'L'], y: ['U', 'D'], z: ['F', 'B'] }[axis];
+    cube = execSingleMove(cube, dir > 0 ? plus : plus + "'");
+    cube = execSingleMove(cube, dir > 0 ? minus + "'" : minus);
+    clearSolution();
+    render2DNet();
+    updateColorCounters();
+    vpMapper.rebuildFromState();
+    vpSolver.rebuildFromState();
+    vpPlay.idle = false;
+    vpPlay.enqueueMove({ mid: axis, dir });
 }
 
-function stopTimer() {
-    timerRunning = false;
-    if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
-}
-
-function resetTimer() {
-    stopTimer();
-    document.getElementById('playTimer').textContent = '00:00.0';
-}
-
-function solveFromPlayTab() {
-    stopTimer();
-    proceedToSolve();
-}
+window.addEventListener('keydown', e => {
+    if (!document.body.classList.contains('immersive')) return;
+    if (e.key === 'Escape') return switchTab('tab-mapper');
+    const f = e.key.toUpperCase();
+    if ('UDFBRL'.includes(f) && f.length === 1 && !e.ctrlKey && !e.metaKey) playManualMove(e.shiftKey ? f + "'" : f);
+});
 
 /**
  * ============================================================================
@@ -1295,7 +1345,6 @@ function solveFromPlayTab() {
  */
 function resetAllToSolved() {
     stopPlay();
-    resetTimer();
     initState();
     clearSolution();
     syncAllVisuals();
@@ -1305,7 +1354,6 @@ function resetAllToSolved() {
 
 function scrambleAll() {
     stopPlay();
-    resetTimer();
     initState();
     const faces = ['U', 'D', 'F', 'B', 'R', 'L'];
     const mods = ['', "'", '2'];
@@ -1322,9 +1370,8 @@ function scrambleAll() {
     }
     clearSolution();
     syncAllVisuals();
-    document.getElementById('mapperStatus').textContent = ` Teracak: ${seq.join(' ')}`;
+    document.getElementById('mapperStatus').textContent = `Teracak: ${seq.join(' ')}`;
     document.getElementById('mapperStatus').style.borderLeftColor = '#10b981';
-    document.getElementById('playStatus').textContent = ` Teracak! Geser kubus untuk mulai menyelesaikan.`;
 }
 
 initState();

@@ -1,8 +1,8 @@
 {
  "name": "Rubik's Studio 3D",
  "short_name": "Rubik 3D",
- "id": "rubik.html",
- "start_url": "rubik.html",
+ "id": "./",
+ "start_url": "./",
  "scope": "./",
  "display": "standalone",
  "background_color": "#0f172a",
